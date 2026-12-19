@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Proto — MSK Risk Screening Band (AI-Powered)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0f766e;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    /* Smooth gauge needle/arc transition */
+    .gauge-arc {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.25); }
+      50% { box-shadow: 0 0 0 10px rgba(15, 118, 110, 0); }
+    }
+    .alert-pulse {
+      animation: pulseGlow 1.1s ease-in-out 2;
+    }
+    /* Print-friendly clinical summary styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Notification Container (No alert() / confirm()) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Top Header & Hardware-Ready Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Clinical Disclaimer -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+                Team Proto — MSK Risk Screening Band
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                Screening Aid Only — Not a Diagnostic Device
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              AI-Powered Sarcopenia &amp; Fracture Risk Triage • 4-Metric Biomechanical Assessment
+            </p>
+          </div>
+        </div>
+
+        <!-- Hardware & Sensor Controls -->
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <!-- Input Mode Status Pill -->
+          <div id="sourceStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <span id="sourceStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="sourceStatusText">Simulated Mode</span>
+          </div>
+
+          <!-- Phone Motion Sensors Toggle -->
+          <button id="btnPhoneSensors" type="button" onclick="togglePhoneSensors()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer">
+            <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+            <span id="phoneSensorBtnLabel">Use Phone Motion Sensors</span>
+          </button>
+
+          <!-- Web Serial Hardware Band Connect -->
+          <button id="btnSerialConnect" type="button" onclick="toggleSerialConnection()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 002.25-2.25V6.75a2.25 2.25 0 00-2.25-2.25H6.75A2.25 2.25 0 004.5 6.75v10.5a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+            <span id="serialBtnLabel">Connect Hardware Band (USB Serial)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 1: Patient Profile & 1-Click Judge Demo Presets -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 print-card">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <!-- Patient Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+          <div>
+            <label for="patientName" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Patient Name</label>
+            <input id="patientName" type="text" value="Aarav Sharma" placeholder="Enter full name"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition" />
+          </div>
+          <div>
+            <label for="patientAge" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Age (Years)</label>
+            <input id="patientAge" type="number" min="18" max="110" value="68"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition" />
+          </div>
+          <div>
+            <label for="patientGender" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Gender</label>
+            <select id="patientGender"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 1-Click Judge Demo Presets -->
+        <div class="no-print">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">1-Click Judge Demo Presets</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyPreset('low')"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer">
+              Low Risk (Healthy)
+            </button>
+            <button type="button" onclick="applyPreset('medium')"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer">
+              Medium Risk (Moderate)
+            </button>
+            <button type="button" onclick="applyPreset('high')"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition cursor-pointer">
+              High Risk (Fall/Sarcopenia)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 2-Column Core Layout (4-Metric Panel + Live Risk Dashboard) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column (7 cols): Interactive 4-Metric Screening Panel -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+            4-Metric Biomechanical Screening Panel
+          </h2>
+          <span class="text-xs text-slate-500">Live updates from sliders, phone IMU, or USB band</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Metric 1: Sit-to-Stand (STS) Timer -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between print-card">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Sit-to-Stand (5x STS)</span>
+                <span id="ptsStsBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 / 30 pts</span>
+              </div>
+              <div class="flex items-baseline gap-1.5 my-2">
+                <span id="stsDisplay" class="text-3xl font-extrabold text-slate-900 tabular-nums">8.5</span>
+                <span class="text-sm font-semibold text-slate-500">sec</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">&le;10s: 0 pts • &le;15s: 15 pts • &gt;15s: 30 pts</p>
+            </div>
+            <div class="space-y-3 no-print">
+              <div class="flex gap-2">
+                <button id="btnStsToggle" type="button" onclick="toggleStsTimer()"
+                  class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white transition cursor-pointer">
+                  Start Timer
+                </button>
+                <button type="button" onclick="resetStsTimer()"
+                  class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                  Reset
+                </button>
+              </div>
+              <div>
+                <input id="stsSlider" type="range" min="0" max="30" step="0.1" value="8.5" oninput="onStsSlider(this.value)" class="w-full" />
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                  <span>0s</span><span>15s</span><span>30s</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metric 2: Grip Strength (kg) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between print-card">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Grip Strength</span>
+                <span id="ptsGripBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 / 30 pts</span>
+              </div>
+              <div class="flex items-baseline justify-between my-2">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="gripDisplay" class="text-3xl font-extrabold text-slate-900 tabular-nums">34.0</span>
+                  <span class="text-sm font-semibold text-slate-500">kg</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[10px] font-semibold uppercase text-slate-400">Peak Grip</span>
+                  <span id="peakGripDisplay" class="text-sm font-extrabold text-teal-700 tabular-nums">34.0 kg</span>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">&ge;30kg: 0 pts • &ge;20kg: 15 pts • &lt;20kg: 30 pts</p>
+            </div>
+            <div class="space-y-3 no-print">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-500">Live Squeeze Input</span>
+                <button type="button" onclick="resetPeakGrip()"
+                  class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                  Reset Peak
+                </button>
+              </div>
+              <div>
+                <input id="gripSlider" type="range" min="0" max="50" step="0.5" value="34.0" oninput="onGripSlider(this.value)" class="w-full" />
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                  <span>0 kg</span><span>25 kg</span><span>50 kg</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metric 3: Joint Range of Motion (ROM) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between print-card">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">3. Joint ROM</span>
+                <span id="ptsRomBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 / 20 pts</span>
+              </div>
+              <div class="flex items-center justify-between my-2">
+                <div class="flex items-baseline gap-1">
+                  <span id="romDisplay" class="text-3xl font-extrabold text-slate-900 tabular-nums">150</span>
+                  <span class="text-sm font-semibold text-slate-500">&deg;</span>
+                </div>
+                <!-- Visual Angle Indicator SVG -->
+                <svg class="w-20 h-12" viewBox="0 0 100 55">
+                  <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round" />
+                  <path id="romArcPath" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#0d9488" stroke-width="6" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="20" />
+                  <line id="romNeedle" x1="50" y1="50" x2="85" y2="30" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" />
+                  <circle cx="50" cy="50" r="3.5" fill="#0f766e" />
+                </svg>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">&ge;140&deg;: 0 pts • &ge;100&deg;: 10 pts • &lt;100&deg;: 20 pts</p>
+            </div>
+            <div class="no-print">
+              <input id="romSlider" type="range" min="0" max="180" step="1" value="150" oninput="onRomSlider(this.value)" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>0&deg;</span><span>90&deg;</span><span>180&deg;</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metric 4: Balance Sway Index -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between print-card">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">4. Balance Sway Index</span>
+                <span id="ptsSwayBadge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">0 / 20 pts</span>
+              </div>
+              <div class="flex items-baseline justify-between my-2">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="swayDisplay" class="text-3xl font-extrabold text-slate-900 tabular-nums">18</span>
+                  <span class="text-sm font-semibold text-slate-500">/ 100</span>
+                </div>
+                <span id="swayStabilityText" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Stable Posture</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">&le;30: 0 pts • &le;60: 10 pts • &gt;60: 20 pts</p>
+            </div>
+            <div class="no-print">
+              <input id="swaySlider" type="range" min="0" max="100" step="1" value="18" oninput="onSwaySlider(this.value)" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>0 (Steady)</span><span>50</span><span>100 (High Sway)</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols): Live MSK Risk Scoring Engine & Visual Dashboard -->
+      <div class="lg:col-span-5">
+        <div id="riskDashboardCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-full flex flex-col justify-between print-card">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-bold text-slate-900">MSK Risk Triage Score</h2>
+              <span id="riskBadge" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200">
+                LOW RISK
+              </span>
+            </div>
+
+            <!-- Animated Semi-Circle Risk Gauge (0-100) -->
+            <div class="flex flex-col items-center justify-center my-2">
+              <div class="relative w-56 h-32 flex items-end justify-center">
+                <svg class="w-56 h-32 overflow-visible" viewBox="0 0 220 120">
+                  <!-- Background Track -->
+                  <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linecap="round" />
+                  <!-- Active Score Arc (circumference of semi-circle r=90 is ~282.74) -->
+                  <path id="riskGaugeArc" class="gauge-arc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="282.74" />
+                </svg>
+                <div class="absolute bottom-1 text-center">
+                  <div class="flex items-baseline justify-center gap-1">
+                    <span id="totalScoreDisplay" class="text-4xl font-extrabold text-slate-900 tabular-nums">0</span>
+                    <span class="text-sm font-semibold text-slate-400">/ 100</span>
+                  </div>
+                  <p id="riskSummaryText" class="text-xs font-semibold text-emerald-700 mt-0.5">Low Sarcopenia / Fall Risk</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4-Metric Breakdown Bar Chart -->
+            <div class="mt-5 space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Risk Contribution Breakdown</p>
+
+              <!-- Bar 1: STS -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-700">Sit-to-Stand Time</span>
+                  <span id="barStsText" class="text-slate-600 tabular-nums">0 / 30 pts</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="barStsFill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Bar 2: Grip -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-700">Peak Grip Strength</span>
+                  <span id="barGripText" class="text-slate-600 tabular-nums">0 / 30 pts</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="barGripFill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Bar 3: ROM -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-700">Joint Range of Motion</span>
+                  <span id="barRomText" class="text-slate-600 tabular-nums">0 / 20 pts</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="barRomFill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Bar 4: Sway -->
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-700">Balance Sway Index</span>
+                  <span id="barSwayText" class="text-slate-600 tabular-nums">0 / 20 pts</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="barSwayFill" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5 no-print">
+            <button type="button" onclick="triggerRiskAlert()"
+              class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+              </svg>
+              Calculate &amp; Trigger Alert
+            </button>
+            <button type="button" onclick="saveSession()"
+              class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer">
+              Save Session
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: AI Clinical Screening Assistant (Gemini API) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 print-card">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">AI Clinical Screening Assistant</h2>
+            <p class="text-xs text-slate-500">Generates structured biomechanical findings, mobility next steps, and referral guidance</p>
+          </div>
+        </div>
+        <button id="btnGenerateAI" type="button" onclick="generateAIAnalysis()"
+          class="no-print inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+          </svg>
+          Generate AI Risk Analysis &amp; Action Plan
+        </button>
+      </div>
+
+      <!-- AI Analysis Output Box -->
+      <div id="aiAnalysisContainer" class="mt-4">
+        <div id="aiPlaceholder" class="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center">
+          <p class="text-sm font-medium text-slate-600">Click <span class="font-bold text-teal-700">Generate AI Risk Analysis &amp; Action Plan</span> to evaluate the current 4-metric screening profile.</p>
+          <p class="text-xs text-slate-400 mt-1">Reminder: AI insights are for musculoskeletal screening triage only and do not constitute a medical diagnosis.</p>
+        </div>
+        <div id="aiLoading" class="hidden rounded-xl bg-teal-50/50 border border-teal-100 p-6 flex items-center justify-center gap-3">
+          <svg class="animate-spin h-5 w-5 text-teal-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span class="text-sm font-semibold text-teal-800">Analyzing biomechanical metrics with Gemini AI...</span>
+        </div>
+        <div id="aiOutput" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-5 text-sm text-slate-800 leading-relaxed space-y-3"></div>
+      </div>
+
+      <!-- AI Follow-Up Chat Box -->
+      <div class="mt-5 pt-4 border-t border-slate-100 no-print">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Ask a Clinical / Judge Follow-Up Question</p>
+        <div id="aiChatHistory" class="space-y-2.5 mb-3 max-h-60 overflow-y-auto"></div>
+        <form id="aiChatForm" onsubmit="handleAiChatSubmit(event)" class="flex gap-2">
+          <input id="aiChatInput" type="text" placeholder="e.g., Why is a 16s Sit-to-Stand time flagged for sarcopenia risk?"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          <button id="btnSendChat" type="submit"
+            class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">
+            Ask AI
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Section 4: Screening History & Printable Report -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 print-card">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Screening Session History</h2>
+          <p class="text-xs text-slate-500">Saved locally in browser storage for longitudinal tracking</p>
+        </div>
+        <div class="flex flex-wrap gap-2 no-print">
+          <button type="button" onclick="clearHistory()"
+            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200 transition cursor-pointer">
+            Clear History
+          </button>
+          <button type="button" onclick="window.print()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-700 hover:bg-teal-800 text-white shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+            </svg>
+            Print / Save PDF Report
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-4">Patient</th>
+              <th class="py-2.5 px-4">Date &amp; Time</th>
+              <th class="py-2.5 px-4">Metrics (STS / Grip / ROM / Sway)</th>
+              <th class="py-2.5 px-4">Score</th>
+              <th class="py-2.5 pl-4 text-right">Risk Status</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer Disclaimer -->
+    <footer class="text-center text-xs text-slate-400 pb-6">
+      Team Proto — MSK Risk Screening Band Prototype • Screening Aid Only — Not a Medical Diagnostic Device. Always consult a qualified clinician for medical evaluation.
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE
+    // =========================================================================
+    const state = {
+      sts: 8.5,
+      grip: 34.0,
+      peakGrip: 34.0,
+      rom: 150,
+      sway: 18,
+      score: 0,
+      riskLevel: 'LOW',
+      pts: { sts: 0, grip: 0, rom: 0, sway: 0 },
+      stsRunning: false,
+      stsStartTime: 0,
+      stsInterval: null,
+      serialPort: null,
+      serialReader: null,
+      serialConnected: false,
+      phoneSensorsActive: false,
+      prevAccelMag: 9.81
+    };
+
+    const STORAGE_KEY = 'team_proto_msk_history_v1';
+
+    // =========================================================================
+    // 2. TOAST NOTIFICATION HELPER (Replaces alert/confirm)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO API BEEPS (Zero external audio URLs)
+    // =========================================================================
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playBeep(freq = 1000, durationMs = 120, count = 1, gapMs = 110) {
+      try {
+        const ctx = getAudioContext();
+        let startTime = ctx.currentTime;
+        for (let i = 0; i < count; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.18, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + durationMs / 1000);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + durationMs / 1000);
+          startTime += (durationMs + gapMs) / 1000;
+        }
+      } catch (err) {
+        // Ignore audio errors if blocked before user gesture
+      }
+    }
+
+    // =========================================================================
+    // 4. MSK RISK SCORING ENGINE (Exact 0-100 Point Logic)
+    // =========================================================================
+    function calculateRisk() {
+      // 1. STS Time: <=10s = 0, <=15s = 15, >15s = 30
+      let stsPts = 0;
+      if (state.sts <= 10.0) stsPts = 0;
+      else if (state.sts <= 15.0) stsPts = 15;
+      else stsPts = 30;
+
+      // 2. Peak Grip: >=30 = 0, >=20 = 15, <20 = 30
+      let gripPts = 0;
+      if (state.peakGrip >= 30.0) gripPts = 0;
+      else if (state.peakGrip >= 20.0) gripPts = 15;
+      else gripPts = 30;
+
+      // 3. Joint ROM: >=140 = 0, >=100 = 10, <100 = 20
+      let romPts = 0;
+      if (state.rom >= 140) romPts = 0;
+      else if (state.rom >= 100) romPts = 10;
+      else romPts = 20;
+
+      // 4. Balance Sway: <=30 = 0, <=60 = 10, >60 = 20
+      let swayPts = 0;
+      if (state.sway <= 30) swayPts = 0;
+      else if (state.sway <= 60) swayPts = 10;
+      else swayPts = 20;
+
+      state.pts = { sts: stsPts, grip: gripPts, rom: romPts, sway: swayPts };
+      state.score = stsPts + gripPts + romPts + swayPts;
+
+      if (state.score < 25) state.riskLevel = 'LOW';
+      else if (state.score < 55) state.riskLevel = 'MEDIUM';
+      else state.riskLevel = 'HIGH';
+
+      renderUI();
+    }
+
+    function getBadgeStyle(pts, maxPts) {
+      const ratio = pts / maxPts;
+      if (ratio === 0) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (ratio <= 0.5) return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+
+    function getBarColor(pts, maxPts) {
+      const ratio = pts / maxPts;
+      if (ratio === 0) return 'bg-emerald-500';
+      if (ratio <= 0.5) return 'bg-amber-500';
+      return 'bg-rose-500';
+    }
+
+    function renderUI() {
+      // Numeric Displays
+      document.getElementById('stsDisplay').textContent = state.sts.toFixed(1);
+      document.getElementById('gripDisplay').textContent = state.grip.toFixed(1);
+      document.getElementById('peakGripDisplay').textContent = `${state.peakGrip.toFixed(1)} kg`;
+      document.getElementById('romDisplay').textContent = Math.round(state.rom);
+      document.getElementById('swayDisplay').textContent = Math.round(state.sway);
+
+      // Sync Sliders
+      document.getElementById('stsSlider').value = state.sts;
+      document.getElementById('gripSlider').value = state.grip;
+      document.getElementById('romSlider').value = state.rom;
+      document.getElementById('swaySlider').value = state.sway;
+
+      // ROM Visual Arc & Needle
+      const romArcLen = 125.6;
+      const romRatio = Math.max(0, Math.min(1, state.rom / 180));
+      document.getElementById('romArcPath').setAttribute('stroke-dashoffset', (romArcLen * (1 - romRatio)).toFixed(1));
+      const angleRad = Math.PI * (1 - romRatio); // 180 deg (left) to 0 deg (right)
+      const nx = 50 + 36 * Math.cos(angleRad);
+      const ny = 50 - 36 * Math.sin(angleRad);
+      const needle = document.getElementById('romNeedle');
+      needle.setAttribute('x2', nx.toFixed(1));
+      needle.setAttribute('y2', ny.toFixed(1));
+
+      // Sway Stability Label
+      const swayLabel = document.getElementById('swayStabilityText');
+      if (state.sway <= 30) {
+        swayLabel.textContent = 'Stable Posture';
+        swayLabel.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg';
+      } else if (state.sway <= 60) {
+        swayLabel.textContent = 'Moderate Sway';
+        swayLabel.className = 'text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg';
+      } else {
+        swayLabel.textContent = 'High Instability';
+        swayLabel.className = 'text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg';
+      }
+
+      // Metric Point Badges
+      const setMetricBadge = (id, pts, max) => {
+        const el = document.getElementById(id);
+        el.textContent = `${pts} / ${max} pts`;
+        el.className = `px-2 py-0.5 rounded-md text-xs font-bold border ${getBadgeStyle(pts, max)}`;
+      };
+      setMetricBadge('ptsStsBadge', state.pts.sts, 30);
+      setMetricBadge('ptsGripBadge', state.pts.grip, 30);
+      setMetricBadge('ptsRomBadge', state.pts.rom, 20);
+      setMetricBadge('ptsSwayBadge', state.pts.sway, 20);
+
+      // Breakdown Bars
+      const updateBar = (textId, fillId, pts, max) => {
+        document.getElementById(textId).textContent = `${pts} / ${max} pts`;
+        const fill = document.getElementById(fillId);
+        fill.style.width = `${Math.max(pts > 0 ? 8 : 0, (pts / max) * 100)}%`;
+        fill.className = `h-full rounded-full transition-all duration-500 ${getBarColor(pts, max)}`;
+      };
+      updateBar('barStsText', 'barStsFill', state.pts.sts, 30);
+      updateBar('barGripText', 'barGripFill', state.pts.grip, 30);
+      updateBar('barRomText', 'barRomFill', state.pts.rom, 20);
+      updateBar('barSwayText', 'barSwayFill', state.pts.sway, 20);
+
+      // Total Risk Gauge & Badge
+      document.getElementById('totalScoreDisplay').textContent = state.score;
+      const arc = document.getElementById('riskGaugeArc');
+      const totalArc = 282.74;
+      arc.setAttribute('stroke-dashoffset', (totalArc * (1 - state.score / 100)).toFixed(2));
+
+      const riskBadge = document.getElementById('riskBadge');
+      const riskSummary = document.getElementById('riskSummaryText');
+
+      if (state.riskLevel === 'LOW') {
+        arc.setAttribute('stroke', '#10b981');
+        riskBadge.textContent = 'LOW RISK';
+        riskBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200';
+        riskSummary.textContent = 'Low Sarcopenia / Fall Risk';
+        riskSummary.className = 'text-xs font-semibold text-emerald-700 mt-0.5';
+      } else if (state.riskLevel === 'MEDIUM') {
+        arc.setAttribute('stroke', '#f59e0b');
+        riskBadge.textContent = 'MEDIUM RISK';
+        riskBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-amber-100 text-amber-800 border border-amber-200';
+        riskSummary.textContent = 'Moderate MSK Risk — Monitor';
+        riskSummary.className = 'text-xs font-semibold text-amber-700 mt-0.5';
+      } else {
+        arc.setAttribute('stroke', '#e11d48');
+        riskBadge.textContent = 'HIGH RISK';
+        riskBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-rose-100 text-rose-800 border border-rose-200';
+        riskSummary.textContent = 'High Fall / Sarcopenia Risk';
+        riskSummary.className = 'text-xs font-semibold text-rose-700 mt-0.5';
+      }
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE CONTROLS & PRESETS
+    // =========================================================================
+    function onStsSlider(val) {
+      if (state.stsRunning) toggleStsTimer();
+      state.sts = parseFloat(val);
+      calculateRisk();
+    }
+
+    function onGripSlider(val) {
+      state.grip = parseFloat(val);
+      if (state.grip > state.peakGrip) state.peakGrip = state.grip;
+      calculateRisk();
+    }
+
+    function resetPeakGrip() {
+      state.peakGrip = state.grip;
+      playBeep(900, 70, 1);
+      calculateRisk();
+      showToast('Peak Grip reset to current value.', 'info');
+    }
+
+    function onRomSlider(val) {
+      state.rom = parseInt(val, 10);
+      calculateRisk();
+    }
+
+    function onSwaySlider(val) {
+      state.sway = parseInt(val, 10);
+      calculateRisk();
+    }
+
+    function toggleStsTimer() {
+      const btn = document.getElementById('btnStsToggle');
+      if (!state.stsRunning) {
+        state.stsRunning = true;
+        state.stsStartTime = performance.now();
+        state.peakGrip = 0;
+        btn.textContent = 'Stop Timer';
+        btn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer';
+        playBeep(1200, 100, 1);
+        state.stsInterval = setInterval(() => {
+          const elapsed = (performance.now() - state.stsStartTime) / 1000;
+          state.sts = Math.min(30, parseFloat(elapsed.toFixed(1)));
+          calculateRisk();
+        }, 100);
+      } else {
+        state.stsRunning = false;
+        clearInterval(state.stsInterval);
+        btn.textContent = 'Start Timer';
+        btn.className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white transition cursor-pointer';
+        playBeep(900, 100, 2);
+      }
+    }
+
+    function resetStsTimer() {
+      if (state.stsRunning) toggleStsTimer();
+      state.sts = 0.0;
+      calculateRisk();
+    }
+
+    function triggerRiskAlert() {
+      calculateRisk();
+      const card = document.getElementById('riskDashboardCard');
+      card.classList.remove('alert-pulse');
+      void card.offsetWidth;
+      card.classList.add('alert-pulse');
+
+      if (state.riskLevel === 'LOW') {
+        playBeep(1400, 140, 1);
+        showToast(`LOW RISK (${state.score}/100) — Normal mobility screening.`, 'success');
+      } else if (state.riskLevel === 'MEDIUM') {
+        playBeep(1000, 160, 2);
+        showToast(`MEDIUM RISK (${state.score}/100) — Preventive strength & balance exercises recommended.`, 'warning');
+      } else {
+        playBeep(650, 200, 3);
+        showToast(`HIGH RISK (${state.score}/100) — Clinical MSK / fall-risk evaluation advised.`, 'error');
+      }
+    }
+
+    function applyPreset(level) {
+      if (state.stsRunning) toggleStsTimer();
+      if (level === 'low') {
+        document.getElementById('patientName').value = 'Aarav Sharma';
+        document.getElementById('patientAge').value = 54;
+        document.getElementById('patientGender').value = 'Male';
+        state.sts = 8.2;
+        state.grip = 36.5;
+        state.peakGrip = 36.5;
+        state.rom = 155;
+        state.sway = 16;
+      } else if (level === 'medium') {
+        document.getElementById('patientName').value = 'Meera Deshmukh';
+        document.getElementById('patientAge').value = 69;
+        document.getElementById('patientGender').value = 'Female';
+        state.sts = 13.4;
+        state.grip = 23.0;
+        state.peakGrip = 23.0;
+        state.rom = 122;
+        state.sway = 44;
+      } else {
+        document.getElementById('patientName').value = 'Ramesh Kulkarni';
+        document.getElementById('patientAge').value = 78;
+        document.getElementById('patientGender').value = 'Male';
+        state.sts = 18.6;
+        state.grip = 14.5;
+        state.peakGrip = 14.5;
+        state.rom = 88;
+        state.sway = 76;
+      }
+      calculateRisk();
+      triggerRiskAlert();
+    }
+
+    // =========================================================================
+    // 6. INPUT SOURCE STATUS INDICATOR
+    // =========================================================================
+    function updateSourceStatus() {
+      const dot = document.getElementById('sourceStatusDot');
+      const text = document.getElementById('sourceStatusText');
+      const pill = document.getElementById('sourceStatusPill');
+
+      if (state.serialConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'Hardware Connected';
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+      } else if (state.phoneSensorsActive) {
+        dot.className = 'w-2 h-2 rounded-full bg-teal-500 animate-pulse';
+        text.textContent = 'Phone Sensors Active';
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = 'Simulated Mode';
+        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+      }
+    }
+
+    // =========================================================================
+    // 7. WEB SERIAL API (Arduino Uno Hardware Band @ 115200 baud)
+    // =========================================================================
+    async function toggleSerialConnection() {
+      if (state.serialConnected) {
+        try {
+          if (state.serialReader) await state.serialReader.cancel();
+          if (state.serialPort) await state.serialPort.close();
+        } catch (e) {}
+        state.serialConnected = false;
+        state.serialPort = null;
+        state.serialReader = null;
+        document.getElementById('serialBtnLabel').textContent = 'Connect Hardware Band (USB Serial)';
+        updateSourceStatus();
+        showToast('Hardware Band disconnected.', 'info');
+        return;
+      }
+
+      if (!('serial' in navigator)) {
+        showToast('Web Serial API requires Chrome or Edge on desktop.', 'warning');
+        return;
+      }
+
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        state.serialPort = port;
+        state.serialConnected = true;
+        document.getElementById('serialBtnLabel').textContent = 'Disconnect USB Band';
+        updateSourceStatus();
+        showToast('Connected to Hardware Band at 115200 baud!', 'success');
+        readSerialLoop(port);
+      } catch (err) {
+        showToast('USB connection cancelled or port busy (close Arduino Serial Monitor).', 'warning');
+      }
+    }
+
+    async function readSerialLoop(port) {
+      const textDecoder = new TextDecoderStream();
+      const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+      const reader = textDecoder.readable.getReader();
+      state.serialReader = reader;
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+              try {
+                const data = JSON.parse(trimmed);
+                if (typeof data.rom === 'number') state.rom = Math.max(0, Math.min(180, data.rom));
+                if (typeof data.sway === 'number') state.sway = Math.max(0, Math.min(100, data.sway));
+                if (typeof data.grip === 'number') state.grip = Math.max(0, Math.min(50, data.grip));
+                if (typeof data.peakGrip === 'number') {
+                  state.peakGrip = Math.max(0, Math.min(50, data.peakGrip));
+                } else if (state.grip > state.peakGrip) {
+                  state.peakGrip = state.grip;
+                }
+                if (typeof data.sts === 'number') state.sts = Math.max(0, Math.min(30, data.sts));
+                calculateRisk();
+              } catch (parseErr) {
+                // Ignore malformed partial JSON lines
+              }
+            }
+          }
+        }
+      } catch (err) {
+        // Stream closed
+      } finally {
+        reader.releaseLock();
+      }
+    }
+
+    // =========================================================================
+    // 8. SMARTPHONE IMU MOTION SENSORS (DeviceOrientation & DeviceMotion)
+    // =========================================================================
+    function handleOrientation(event) {
+      if (!state.phoneSensorsActive) return;
+      // Map beta tilt (-180..180) to 0..180 deg Joint ROM
+      if (typeof event.beta === 'number') {
+        const angle = Math.min(180, Math.max(0, Math.abs(Math.round(event.beta))));
+        state.rom = angle;
+        calculateRisk();
+      }
+    }
+
+    function handleMotion(event) {
+      if (!state.phoneSensorsActive) return;
+      const acc = event.accelerationIncludingGravity;
+      if (acc && acc.x !== null && acc.y !== null && acc.z !== null) {
+        const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+        const delta = Math.abs(mag - state.prevAccelMag);
+        state.prevAccelMag = mag;
+        const instantSway = Math.min(100, Math.max(0, Math.round(delta * 28)));
+        state.sway = Math.round(state.sway * 0.75 + instantSway * 0.25);
+        calculateRisk();
+      }
+    }
+
+    async function togglePhoneSensors() {
+      if (state.phoneSensorsActive) {
+        state.phoneSensorsActive = false;
+        window.removeEventListener('deviceorientation', handleOrientation);
+        window.removeEventListener('devicemotion', handleMotion);
+        document.getElementById('phoneSensorBtnLabel').textContent = 'Use Phone Motion Sensors';
+        updateSourceStatus();
+        showToast('Phone motion sensors stopped.', 'info');
+        return;
+      }
+
+      if (!window.DeviceOrientationEvent && !window.DeviceMotionEvent) {
+        showToast('Motion sensors are not supported on this device/browser.', 'warning');
+        return;
+      }
+
+      try {
+        // iOS 13+ permission check
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== 'granted') {
+            showToast('Motion sensor permission denied.', 'warning');
+            return;
+          }
+        }
+        state.phoneSensorsActive = true;
+        window.addEventListener('deviceorientation', handleOrientation);
+        window.addEventListener('devicemotion', handleMotion);
+        document.getElementById('phoneSensorBtnLabel').textContent = 'Stop Phone Sensors';
+        updateSourceStatus();
+        showToast('Phone IMU active! Tilt phone for Joint ROM & move for Balance Sway.', 'success');
+      } catch (err) {
+        showToast('Could not enable phone sensors (HTTPS required on mobile).', 'warning');
+      }
+    }
+
+    // =========================================================================
+    // 9. GEMINI AI CLINICAL SCREENING ASSISTANT (With Exponential Backoff)
+    // =========================================================================
+    const apiKey = ""; // Provided automatically at runtime
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+    async function callGeminiAPI(systemPrompt, userPrompt) {
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] }
+      };
+
+      const delays = [1000, 2000, 4000, 8000, 16000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(geminiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            if (attempt < delays.length && (response.status === 429 || response.status >= 500)) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            throw new Error(`API error: ${response.status}`);
+          }
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Empty response from Gemini');
+          return text;
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    function formatMarkdownSimple(md) {
+      return md
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>')
+        .replace(/^### (.*$)/gim, '<h4 class="font-bold text-teal-800 text-sm mt-3 mb-1">$1</h4>')
+        .replace(/^## (.*$)/gim, '<h3 class="font-bold text-teal-900 text-base mt-3 mb-1">$1</h3>')
+        .replace(/^\* (.*$)/gim, '<li class="ml-4 list-disc">$1</li>')
+        .replace(/^- (.*$)/gim, '<li class="ml-4 list-disc">$1</li>')
+        .replace(/\n\n/g, '<br/>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    function getPatientContextString() {
+      const name = document.getElementById('patientName').value || 'Patient';
+      const age = document.getElementById('patientAge').value || 'Unknown';
+      const gender = document.getElementById('patientGender').value || 'Unknown';
+      return `Patient: ${name}, Age: ${age}, Gender: ${gender}
+Metrics:
+- 5x Sit-to-Stand (STS) Time: ${state.sts.toFixed(1)} sec (${state.pts.sts}/30 risk pts)
+- Peak Grip Strength: ${state.peakGrip.toFixed(1)} kg (${state.pts.grip}/30 risk pts)
+- Joint Range of Motion (ROM): ${Math.round(state.rom)} degrees (${state.pts.rom}/20 risk pts)
+- Balance Sway Index: ${Math.round(state.sway)} / 100 (${state.pts.sway}/20 risk pts)
+- Total MSK Risk Score: ${state.score} / 100 (${state.riskLevel} RISK)`;
+    }
+
+    async function generateAIAnalysis() {
+      const btn = document.getElementById('btnGenerateAI');
+      const placeholder = document.getElementById('aiPlaceholder');
+      const loading = document.getElementById('aiLoading');
+      const output = document.getElementById('aiOutput');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      placeholder.classList.add('hidden');
+      output.classList.add('hidden');
+      loading.classList.remove('hidden');
+
+      const systemPrompt = `You are a concise, empathetic musculoskeletal (MSK) clinical screening assistant for the 'Team Proto MSK Risk Screening Band'.
+Always remind the user that this tool is a screening aid only and NOT a medical diagnosis.
+Structure your response clearly into exactly 3 short sections with markdown headings:
+### 1. Key Biomechanical Findings
+### 2. Suggested Mobility & Strength Next Steps
+### 3. When to Seek Clinical Evaluation
+Keep bullet points crisp, actionable, and easy to read during a clinical consultation or hackathon demo.`;
+
+      const userPrompt = `Analyze this musculoskeletal screening session and provide a tailored action plan:\n\n${getPatientContextString()}`;
+
+      try {
+        const reply = await callGeminiAPI(systemPrompt, userPrompt);
+        output.innerHTML = formatMarkdownSimple(reply);
+        loading.classList.add('hidden');
+        output.classList.remove('hidden');
+        showToast('AI Risk Analysis generated.', 'success');
+      } catch (err) {
+        loading.classList.add('hidden');
+        output.classList.remove('hidden');
+        output.innerHTML = `<p class="text-rose-700 font-semibold">Unable to reach Gemini AI right now. Please check your internet connection and try again.</p>`;
+        showToast('AI request failed. Please retry.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+    }
+
+    async function handleAiChatSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('aiChatInput');
+      const question = input.value.trim();
+      if (!question) return;
+
+      const historyEl = document.getElementById('aiChatHistory');
+      const btn = document.getElementById('btnSendChat');
+
+      // Append user bubble
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.innerHTML = `<div class="bg-teal-700 text-white text-xs sm:text-sm px-3.5 py-2 rounded-2xl rounded-br-sm max-w-[85%]"></div>`;
+      userBubble.firstChild.textContent = question;
+      historyEl.appendChild(userBubble);
+      input.value = '';
+      historyEl.scrollTop = historyEl.scrollHeight;
+
+      // Append loading bubble
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'flex justify-start';
+      aiBubble.innerHTML = `<div class="bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm px-3.5 py-2 rounded-2xl rounded-bl-sm max-w-[85%]">Thinking...</div>`;
+      historyEl.appendChild(aiBubble);
+      historyEl.scrollTop = historyEl.scrollHeight;
+
+      btn.disabled = true;
+
+      const systemPrompt = `You are a concise musculoskeletal (MSK) screening assistant. Answer the clinician's or judge's question based on the patient's current screening metrics. Always keep answers under 4 sentences and remind that this is a screening aid, not a diagnosis.`;
+      const userPrompt = `Current Screening Data:\n${getPatientContextString()}\n\nQuestion: ${question}`;
+
+      try {
+        const reply = await callGeminiAPI(systemPrompt, userPrompt);
+        aiBubble.firstChild.innerHTML = formatMarkdownSimple(reply);
+      } catch (err) {
+        aiBubble.firstChild.textContent = 'Sorry, could not connect to Gemini AI right now.';
+      } finally {
+        btn.disabled = false;
+        historyEl.scrollTop = historyEl.scrollHeight;
+      }
+    }
+
+    // =========================================================================
+    // 10. SCREENING HISTORY (localStorage)
+    // =========================================================================
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSession() {
+      const history = loadHistory();
+      const record = {
+        id: Date.now(),
+        name: document.getElementById('patientName').value.trim() || 'Unnamed Patient',
+        age: document.getElementById('patientAge').value || '-',
+        gender: document.getElementById('patientGender').value || '-',
+        timestamp: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+        sts: state.sts.toFixed(1),
+        peakGrip: state.peakGrip.toFixed(1),
+        rom: Math.round(state.rom),
+        sway: Math.round(state.sway),
+        score: state.score,
+        riskLevel: state.riskLevel
+      };
+      history.unshift(record);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(0, 25)));
+      renderHistory();
+      playBeep(1300, 90, 1);
+      showToast(`Saved session for ${record.name}.`, 'success');
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      showToast('Screening history cleared.', 'info');
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const history = loadHistory();
+
+      if (history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">No saved sessions yet. Click "Save Session" to log a screening record.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = history.map(item => {
+        const badgeCls = item.riskLevel === 'LOW'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : item.riskLevel === 'MEDIUM'
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-rose-100 text-rose-800 border-rose-200';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 pr-4 font-semibold text-slate-900">${item.name} <span class="text-xs font-normal text-slate-500">(${item.age}y, ${item.gender})</span></td>
+            <td class="py-3 px-4 text-xs text-slate-500">${item.timestamp}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${item.sts}s / ${item.peakGrip}kg / ${item.rom}&deg; / ${item.sway}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 tabular-nums">${item.score}/100</td>
+            <td class="py-3 pl-4 text-right">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeCls}">${item.riskLevel}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      calculateRisk();
+      renderHistory();
+      updateSourceStatus();
+    });
+  </script>
+</body>
+</html>
